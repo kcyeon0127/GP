@@ -65,7 +65,7 @@ https://canva.link/7g6fif9yf3o8hh4
 https://docs.google.com/document/d/1aENksJB4Of9v_mI5esk3E7nRWUqB-JlZlq_ACjvLkqA/edit?tab=t.0
 
 [ 양식 8-2 ] Sprint Backlog (Task 28개 상태, DoD 결과)
-https://docs.google.com/document/d/1aENksJB4Of9v_mI5esk3E7nRWUqB-JlZlq_ACjvLkqA/edit?tab=t.0
+https://docs.google.com/document/d/1-ycasF7kpqZiJALmTdJjtjEiZH8YETrFc1DKasIAGiI/edit?tab=t.0
 
 [발표자료]
 https://canva.link/kru95aa75p1d466

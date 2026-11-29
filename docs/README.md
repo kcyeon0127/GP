@@ -61,7 +61,10 @@ https://canva.link/7g6fif9yf3o8hh4
 
 ---
 
-[ 양식 8 ] Sprint Planning( Sprint 2 : 2026. 11. 23. ~ 2026. 12. 18, US-14~17, 31SP )
+[ 양식 8-1 ] Sprint Planning( Sprint 2 : 2026. 11. 23. ~ 2026. 12. 18, US-14~17, 31SP )
+https://docs.google.com/document/d/1aENksJB4Of9v_mI5esk3E7nRWUqB-JlZlq_ACjvLkqA/edit?tab=t.0
+
+[ 양식 8-2 ] Sprint Backlog (Task 28개 상태, DoD 결과)
 https://docs.google.com/document/d/1aENksJB4Of9v_mI5esk3E7nRWUqB-JlZlq_ACjvLkqA/edit?tab=t.0
 
 [발표자료]

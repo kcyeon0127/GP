@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import BalanceChart from '../components/BalanceChart.tsx'
 import InputStatus from '../components/assist/InputStatus.tsx'
 import Notices from '../components/assist/Notices.tsx'
@@ -16,20 +16,58 @@ const sig = signalOf(f)
 const TITLE = { green: '안정', yellow: '주의', red: '위험' } as const
 
 export default function Mobile() {
+  useEffect(() => {
+    document.body.classList.add('m-body')
+    return () => document.body.classList.remove('m-body')
+  }, [])
+  return (
+    <Routes>
+      <Route index element={<Intro />} />
+      <Route path="*" element={<AppShell />} />
+    </Routes>
+  )
+}
+
+// 앱을 열면 처음 보이는 시작 화면
+function Intro() {
+  const nav = useNavigate()
+  return (
+    <div className="m-intro">
+      <div className="m-intro-top">
+        <svg className="m-logo" viewBox="0 0 96 96" aria-hidden>
+          <rect x="6" y="6" width="84" height="84" rx="24" fill="#fff" />
+          <path d="M22 60 L36 46 L48 54 L62 36 L74 44" fill="none" stroke="var(--brand)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="74" cy="44" r="7" fill="#f2b33d" />
+          <rect x="22" y="68" width="52" height="7" rx="3.5" fill="var(--brand)" opacity=".25" />
+        </svg>
+        <h1>머니메이트</h1>
+        <p className="m-intro-tag">정산이 늦어져도<br />돈이 모자라지 않게</p>
+        <p className="m-intro-sub">사장님 대신 돈 흐름을 챙기는 AI 자금 비서</p>
+      </div>
+      <div className="m-intro-bottom">
+        <button type="button" className="m-start" onClick={() => nav('/m/today')}>시작하기</button>
+        <p className="m-intro-who">{business.name} · {business.region}</p>
+      </div>
+    </div>
+  )
+}
+
+function AppShell() {
   const [toast, setToast] = useState(false)
   const [done, setDone] = useState<string[]>([])
   const nav = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname]) // 탭을 바꾸면 맨 위부터
   useEffect(() => {
-    document.body.classList.add('m-body')
     const a = setTimeout(() => setToast(true), 700)
     const b = setTimeout(() => setToast(false), 5200)
-    return () => { document.body.classList.remove('m-body'); clearTimeout(a); clearTimeout(b) }
+    return () => { clearTimeout(a); clearTimeout(b) }
   }, [])
   const missing = inputSources.filter((s) => needsInput(s) && !done.includes(s.id)).length
   const first = notices[0]
   return (
     <div className="m-app">
-      <button type="button" className={`m-toast ${toast ? 'show' : ''}`} onClick={() => { setToast(false); nav('/m') }} aria-hidden={!toast} tabIndex={toast ? 0 : -1}>
+      <button type="button" className={`m-toast ${toast ? 'show' : ''}`} onClick={() => { setToast(false); nav('/m/today') }} aria-hidden={!toast} tabIndex={toast ? 0 : -1}>
         <span className="m-toast-app">머니메이트 · 07:30</span>
         <b>{first.title}</b>
         <span>{first.body}</span>
@@ -40,13 +78,13 @@ export default function Mobile() {
       </header>
       <main className="m-main">
         <Routes>
-          <Route index element={<Today />} />
+          <Route path="today" element={<Today />} />
           <Route path="input" element={<InputTab done={done} onDone={() => setDone(['P1'])} />} />
           <Route path="plan" element={<PlanTab />} />
         </Routes>
       </main>
       <nav className="m-tabs" aria-label="모바일 메뉴">
-        <NavLink to="/m" end><span aria-hidden>●</span>오늘</NavLink>
+        <NavLink to="/m/today"><span aria-hidden>●</span>오늘</NavLink>
         <NavLink to="/m/input"><span aria-hidden>📷</span>입력{missing > 0 && <i className="m-badge">{missing}</i>}</NavLink>
         <NavLink to="/m/plan"><span aria-hidden>▦</span>일정</NavLink>
       </nav>

@@ -9,6 +9,8 @@ import LiveChart from '../components/live/LiveChart.tsx'
 import LiveWhy from '../components/live/LiveWhy.tsx'
 import { AlertConfidence } from '../components/grounded/AlertInsight.tsx'
 import { useLiveData } from '../live.ts'
+import QuarterOutlook from '../components/assist/QuarterOutlook.tsx'
+import AssistRow from '../components/assist/AssistRow.tsx'
 import { md, useApiStatus } from '../api.ts'
 import { HORIZON, WINDOW, base, signalOf } from '../engine.ts'
 import { alertWindowEvents, dayLabel, news, pastBalances, won } from '../data.ts'
@@ -46,6 +48,7 @@ function LiveHome() {
       <div className="main-grid">
         <div className="stack">
           <LiveSignal f={f} open={open} onToggle={() => setOpen((v) => !v)} />
+          <AssistRow />
           {f.signal !== 'GREEN' && <AlertConfidence runId={f.run_id} />}
           {open && <DriversCard runId={f.run_id} trigger={trigger} />}
           <div className="split">
@@ -80,6 +83,7 @@ function LiveHome() {
               </form>
             </div>
           </div>
+          <section className="card"><h2>분기(13주) 전망</h2><QuarterOutlook /></section>
           {f.signal === 'GREEN' ? (
             <div className="tiles">
               {tile('/simulation', '이러면 어떻게 될까?', '거래처 정산이 늦어지거나 매출이 줄면 잔액이 어떻게 변하는지 미리 확인합니다.', '시나리오 해 보기 →')}
@@ -133,6 +137,7 @@ function DemoHome({ checking }: { checking: boolean }) {
       <div className="main-grid">
         <div className="stack">
           <Signal {...sig} />
+          <AssistRow />
           <div className="split">
             <MiniMap />
             <div className="card">
@@ -148,6 +153,7 @@ function DemoHome({ checking }: { checking: boolean }) {
               </p>
             </div>
           </div>
+          <section className="card"><h2>분기(13주) 전망</h2><QuarterOutlook /></section>
           {sig.level === 'green' ? (
             <div className="tiles">
               <Link to="/simulation" className="tile">

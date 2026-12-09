@@ -1,5 +1,5 @@
 // M4 Forecast + M5 Scenario Engine 파일럿(클라이언트 구현). 숫자는 전부 여기서 계산한다.
-import { ALERT_DAYS, HORIZON_DAYS, baseEvents, business, won, type CashEvent } from './data.ts'
+import { ALERT_DAYS, HORIZON_DAYS, QUARTER_DAYS, baseEvents, business, eventsUntil, won, type CashEvent } from './data.ts'
 
 export const HORIZON = HORIZON_DAYS // 12주
 export const WINDOW = ALERT_DAYS // 4주 경보 구간. minP50·firstShortDay는 이 구간 기준이다
@@ -104,28 +104,33 @@ export function applyShocks(shocks: Shock[], from: ModelState = initialState()):
   return s
 }
 
-export function forecast(state: ModelState, seed = 7): Forecast {
+// horizon을 넘기면 그 기간까지 계산한다(기본 12주). 분기(13주) 전망은 91일을 넘긴다.
+// salesSd > 0이면 회차마다 달별 매출 배율을 흔들어, 먼 기간일수록 예상 범위가 넓어진다(분기 전망용).
+export function forecast(state: ModelState, seed = 7, horizon = HORIZON, salesSd = 0): Forecast {
+  const H = horizon
   const rand = mulberry32(seed)
-  const perDay: number[][] = Array.from({ length: HORIZON + 1 }, () => [])
+  const perDay: number[][] = Array.from({ length: H + 1 }, () => [])
   const riskHits: Record<string, number> = {}
   const sales = business.salesPerDay * state.salesFactor
 
   for (let run = 0; run < RUNS; run++) {
-    const delta = new Array(HORIZON + 2).fill(0)
+    const delta = new Array(H + 2).fill(0)
     const outs: { id: string; day: number }[] = []
     for (const e of state.events) {
       let day = e.day
       if (e.delay) day += Math.max(0, Math.round(e.delay.mean + gauss(rand) * e.delay.sd))
       if (day < 1) day = 1
-      if (day > HORIZON) continue
+      if (day > H) continue
       delta[day] += e.direction === 'in' ? e.amount : -e.amount
       if (e.direction === 'out') outs.push({ id: e.id, day })
     }
     let bal = business.startBalance
     const track: number[] = [bal]
-    for (let d = 1; d <= HORIZON; d++) {
+    const monthFactor = salesSd ? Array.from({ length: Math.ceil(H / 30) + 1 }, (_, m) => (m === 0 ? 1 : Math.max(0.5, 1 + gauss(rand) * salesSd * Math.sqrt(m)))) : null
+    for (let d = 1; d <= H; d++) {
       const weekday = ((d + 3) % 7) < 5 // 2026-10-01은 목요일
-      bal += delta[d] + (weekday ? sales * 1.4 : sales * 0.2)
+      const k = monthFactor ? monthFactor[Math.floor(d / 30)] : 1
+      bal += delta[d] + (weekday ? sales * 1.4 : sales * 0.2) * k
       track.push(bal)
       perDay[d].push(bal)
     }
@@ -137,7 +142,7 @@ export function forecast(state: ModelState, seed = 7): Forecast {
   const p50: number[] = []
   const p90: number[] = []
   const shortProb: number[] = []
-  for (let d = 0; d <= HORIZON; d++) {
+  for (let d = 0; d <= H; d++) {
     const s = [...perDay[d]].sort((a, b) => a - b)
     p10.push(q(s, 0.1))
     p50.push(q(s, 0.5))
@@ -145,7 +150,7 @@ export function forecast(state: ModelState, seed = 7): Forecast {
     shortProb.push(s.filter((v) => v < business.minBalance).length / s.length)
   }
   const { minP50, minDay, firstShortDay } = summarize(p50, 1, WINDOW)
-  const later = summarize(p50, WINDOW + 1, HORIZON)
+  const later = summarize(p50, WINDOW + 1, H)
   const eventRisk: Record<string, number> = {}
   for (const k of Object.keys(riskHits)) eventRisk[k] = riskHits[k] / RUNS
   return { p10, p50, p90, shortProb, minP50, minDay, firstShortDay, later, eventRisk }
@@ -209,6 +214,25 @@ export function impactedNodeIds(shocks: Shock[], risky: string[]): Set<string> {
   if (ids.size || risky.length) ids.add('ACC')
   risky.forEach((r) => ids.add(r))
   return ids
+}
+
+// 분기(13주) 전망: 4주 뒤부터는 매출 변동을 넣어 범위로 보여 준다(멘토 자문 반영).
+export const QUARTER_WEEKS = 13
+// 주마다 "그 주 최저 잔액"의 범위: low(나쁠 때)·mid(보통)·high(좋을 때)
+export interface WeekRange { week: number; from: number; to: number; low: number; mid: number; high: number }
+export function quarterOutlook(): { f: Forecast; weeks: WeekRange[] } {
+  const st: ModelState = { events: eventsUntil(QUARTER_DAYS), salesFactor: 1 }
+  const f = forecast(st, 7, QUARTER_DAYS, 0.12)
+  const weeks: WeekRange[] = Array.from({ length: QUARTER_WEEKS }, (_, i) => {
+    const from = i * 7 + 1
+    const to = Math.min(QUARTER_DAYS, from + 6)
+    let low = Infinity, mid = Infinity, high = Infinity
+    for (let d = from; d <= to; d++) {
+      low = Math.min(low, f.p10[d]); mid = Math.min(mid, f.p50[d]); high = Math.min(high, f.p90[d])
+    }
+    return { week: i + 1, from, to, low, mid, high }
+  })
+  return { f, weeks }
 }
 
 export const base = (() => {

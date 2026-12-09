@@ -87,12 +87,12 @@ function sameDateLater(day: number, m: number): number {
   return Math.round((Date.UTC(y, mo, Math.min(d.getUTCDate(), last)) - TODAY_UTC) / DAY_MS)
 }
 
-function repeatMonthly(events: CashEvent[]): CashEvent[] {
+function repeatMonthly(events: CashEvent[], horizon = HORIZON_DAYS): CashEvent[] {
   const out: CashEvent[] = []
   for (let m = 1; ; m++) {
     const next = events
       .map((e) => ({ ...e, id: `${e.id}-${m + 1}`, day: sameDateLater(e.day, m), delay: e.delay && { ...e.delay } }))
-      .filter((e) => e.day <= HORIZON_DAYS)
+      .filter((e) => e.day <= horizon)
     if (!next.length) return out
     out.push(...next)
   }
@@ -102,6 +102,13 @@ function repeatMonthly(events: CashEvent[]): CashEvent[] {
 export const baseEvents: CashEvent[] = [
   ...monthlyEvents.map((e) => ({ ...e, day: e.day + (knownDelays[e.id] ?? 0) })),
   ...repeatMonthly(monthlyEvents),
+]
+
+// 분기(13주) 전망처럼 더 긴 기간의 일정. 모바일 화면이 쓴다.
+export const QUARTER_DAYS = 91
+export const eventsUntil = (horizon: number): CashEvent[] => [
+  ...monthlyEvents.map((e) => ({ ...e, day: e.day + (knownDelays[e.id] ?? 0) })),
+  ...repeatMonthly(monthlyEvents, horizon),
 ]
 
 // 경보 구간(4주) 안의 일정. 홈 목록과 근거 설명은 이 범위만 쓴다.

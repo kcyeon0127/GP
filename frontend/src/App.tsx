@@ -8,10 +8,22 @@ import FinMap from './pages/FinMap.tsx'
 import MapPage from './pages/MapPage.tsx'
 import Agent from './pages/Agent.tsx'
 import Ledger from './pages/Ledger.tsx'
+import Inputs from './pages/Inputs.tsx'
+import Mobile from './pages/Mobile.tsx'
 
 export default function App() {
   return (
     <BrowserRouter>
+      <Routes>
+        <Route path="/m/*" element={<Mobile />} />
+        <Route path="*" element={<Web />} />
+      </Routes>
+    </BrowserRouter>
+  )
+}
+
+function Web() {
+  return (
       <div className="shell">
         <aside className="rail">
           <div>
@@ -21,6 +33,7 @@ export default function App() {
               <NavLink to="/map" className={({ isActive }) => (isActive ? 'on' : '')}>원인 보기</NavLink>
               <NavLink to="/simulation" className={({ isActive }) => (isActive ? 'on' : '')}>시나리오</NavLink>
               <NavLink to="/agent" className={({ isActive }) => (isActive ? 'on' : '')}>대응안</NavLink>
+              <NavLink to="/input" className={({ isActive }) => (isActive ? 'on' : '')}>입력·알림</NavLink>
               <NavLink to="/ledger" className={({ isActive }) => (isActive ? 'on' : '')}>내 거래·일정</NavLink>
             </nav>
           </div>
@@ -38,9 +51,9 @@ export default function App() {
             <Route path="/map/mine" element={<MapPage />} />
             <Route path="/agent" element={<Agent />} />
             <Route path="/ledger" element={<Ledger />} />
+            <Route path="/input" element={<Inputs />} />
           </Routes>
         </div>
       </div>
-    </BrowserRouter>
   )
 }
